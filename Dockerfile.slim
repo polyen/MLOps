@@ -1,0 +1,20 @@
+
+FROM python:3.9-slim AS builder
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends pip libglib2.0-0 libsm6 libxrender1 libxext6 && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+COPY app/requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt --target=/temp-deps
+
+FROM python:3.9-slim
+
+WORKDIR /app
+
+COPY --from=builder /temp-deps /usr/local/lib/python3.9/site-packages/
+
+COPY app/ /app
+
+ENTRYPOINT ["python", "inference.py"]
