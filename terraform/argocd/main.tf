@@ -13,7 +13,6 @@ resource "helm_release" "argo" {
   chart      = "argo-cd"
   version    = var.argocd_chart_version
 
-
   recreate_pods = true
   replace       = true
 
@@ -21,47 +20,31 @@ resource "helm_release" "argo" {
   values = [file("${path.module}/values/argocd-values.yaml")]
 }
 
-resource "kubernetes_manifest" "namespaces_appset" {
- manifest = {
-  apiVersion = "argoproj.io/v1alpha1"
-  kind    = "ApplicationSet"
-  metadata = {
-   name   = "namespaces-appset"
-   namespace = var.argocd_namespace
-  }
-  spec = {
-   generators = [{
-    git = {
-     repoURL   = var.app_repo_url
-     revision  = var.app_repo_branch
-     directories = [{ path = "namespace/*" }]
-    }
-   }]
-   template = {
+resource "kubernetes_manifest" "root_app" {
+  manifest = {
+    apiVersion = "argoproj.io/v1alpha1"
+    kind       = "Application"
     metadata = {
-     name   = "ns-{{path.basename}}"
-     namespace = var.argocd_namespace
+      name      = "root-app"
+      namespace = var.argocd_namespace
     }
     spec = {
-     project = "default"
-     source = {
-      repoURL    = var.app_repo_url
-      targetRevision = var.app_repo_branch
-      path      = "{{path}}"
-      directory = { recurse = true } # читати підкаталоги (apps/, configmaps/, secrets/)
-     }
-     destination = {
-      server  = "https://kubernetes.default.svc"
-      namespace = "{{path.basename}}" # application / infra-tools / ...
-     }
-     syncPolicy = {
-      automated  = { prune = true, selfHeal = true }
-      syncOptions = ["CreateNamespace=true"]
-     }
-     revisionHistoryLimit = 2
+      project = "default"
+      source = {
+        repoURL        = var.app_repo_url
+        targetRevision = var.app_repo_branch
+        path           = "argo-cd/applications"
+        directory = { recurse = false }
+      }
+      destination = {
+        server    = "https://kubernetes.default.svc"
+        namespace = var.argocd_namespace
+      }
+      syncPolicy = {
+        automated   = { prune = true, selfHeal = true }
+        syncOptions = ["CreateNamespace=true"]
+      }
     }
-   }
   }
- }
- depends_on = [helm_release.argo]
+  depends_on = [helm_release.argo]
 }

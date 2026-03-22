@@ -107,6 +107,7 @@ ArgoCD розгортається як **окремий Terraform модуль**
 
 ```bash
 cd terraform/argocd/
+terraform apply -target=kubernetes_namespace.argo -target=helm_release.argo
 terraform init
 terraform plan
 terraform apply
@@ -213,3 +214,4 @@ terraform destroy
 ## 🔗 Корисні посилання
 
 - 📦 **Git-репозиторій з `application.yaml`:** [https://github.com/polyen/MLArgo](https://github.com/polyen/MLArgo)
+- 🧪 **mlops-experiments repo:** [https://github.com/polyen/mlops-experiments](https://github.com/polyen/mlops-experiments)
